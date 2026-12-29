@@ -1,0 +1,106 @@
+# `@bestiary-ui/styles-core`
+
+Shared CSS foundation for the **Bestiary UI** ecosystem (`@bestiary-ui/styles` and `@bestiary-ui/styles-utils`).
+
+## What's Included
+
+- **Cascade Layers (`layers.css`)**: Canonical `@layer bestiary.reset, bestiary.tokens, bestiary.theme, bestiary.base, bestiary.components, bestiary.utilities;` preamble prepended to every emitted CSS entry.
+- **Unified Modern Reset (`reset.css`)**: Clean preflight inside `@layer bestiary.reset` with IACVT-safe border fallback preserving native HTML semantics.
+- **Parametric OKLCH Design Tokens (`tokens.json` & `tokens.css`)**: WCAG AA/AAA-verified OKLCH Theme Tokens (`--b-*`) declared on `:where(:root)` (zero specificity) inside `@layer bestiary.tokens`. Compatible with Chrome 111 / Safari 16.4 / Firefox 113 (no `light-dark()` or relative color syntax). `dist/tokens.json` stores resolved static `oklch(...)` values for Rust fallbacks and IDE color swatches.
+- **Base Styles (`base.css`)**: Typography defaults, `:focus-visible` ring, `::selection`, `prefers-reduced-motion`, and `@media print` inside `@layer bestiary.base`.
+- **5-Axis Theme System (`themes.css`, `themes/accents.css`, `themes/radius.css`, `themes/*.css`)**:
+  1. `data-theme`: `light` | `dark` | `system`
+  2. `data-accent`: `emerald` (default) | `blue` | `indigo` | `mono` | `amber` | `rose`
+  3. `data-contrast`: `normal` (OS opt-out) | `high` (Light & Dark WCAG AAA ≥7.0:1 + `prefers-contrast: more` + `forced-colors: active`)
+  4. `data-density`: `normal` | `compact` (scales `--b-space-unit` & typography without altering radii)
+  5. `data-radius`: `sharp` | `default` | `round`
+- **IDE Autocomplete**: `vscode.css-custom-data.json` for all `--b-*` custom properties.
+- **TypeScript Exports**: `BESTIARY_LAYERS`, `LAYER_PREAMBLE`, `tokens`, `ThemeName`, `AccentName`, `ContrastName`, `DensityName`, `RadiusName`, `TokenName`, `BreakpointName`.
+
+## Quick Start
+
+```css
+/* 1. Core foundation (layers + reset + tokens + base) */
+@import "@bestiary-ui/styles-core/index.css";
+
+/* 2. All functional theme modes (light, dark, system, high-contrast, compact) */
+@import "@bestiary-ui/styles-core/themes.css";
+
+/* 3. Optional accent & radius presets */
+@import "@bestiary-ui/styles-core/themes/accents.css";
+@import "@bestiary-ui/styles-core/themes/radius.css";
+```
+
+Individual files can also be imported separately (`layers.css`, `reset.css`, `tokens.css`, `base.css`, `themes/light.css`, `themes/dark.css`, `themes/system.css`, `themes/high-contrast.css`, `themes/compact.css`).
+
+## 5 Orthogonal Theme Axes
+
+All 5 axes are independent and can be combined freely on `<html>` or any subtree (e.g. `<section data-theme="light">` inside a dark page):
+
+```html
+<html data-theme="dark" data-accent="indigo" data-contrast="high" data-density="compact" data-radius="sharp">
+```
+
+- `data-theme="light"` provides an explicit light reset for light islands inside dark pages.
+- `system` (`data-theme="system"` or omitted `data-theme`) + `data-contrast="high"` automatically switches to the dark WCAG AAA palette under `@media (prefers-color-scheme: dark)`.
+- `high-contrast.css` also honors OS-level `@media (prefers-contrast: more)` (opt out with `data-contrast="normal"`) and `@media (forced-colors: active)`.
+
+## Rebrand in 2 Variables
+
+Because `--b-color-primary` and neutral surfaces derive from parametric OKLCH knobs, you can rebrand an entire app across light, dark, system, and high-contrast modes with just 2 CSS variables:
+
+```css
+:root {
+    --b-brand-h: 255;    /* Brand hue (0–360) */
+    --b-brand-c: 0.16;   /* Brand chroma */
+}
+```
+
+You can also tint neutrals via `--b-neutral-h` (default `260`) and `--b-neutral-c` (default `1`, set to `0` for pure achromatic grays).
+
+## Zero-FOUC Setup
+
+Place `<meta name="color-scheme">` and a tiny blocking inline script in `<head>` before stylesheets to eliminate flash of unthemed content:
+
+```html
+<meta name="color-scheme" content="light dark" />
+<script>
+    (() => {
+        const d = document.documentElement;
+        const t = localStorage.getItem("b-theme") || "system";
+        d.dataset.theme = t;
+    })();
+</script>
+```
+
+## IDE Autocomplete (`vscode.css-custom-data.json`)
+
+The package ships with `@bestiary-ui/styles-core/vscode.css-custom-data.json` for `--b-*` token autocomplete and hover docs in VS Code (`"css.customData": ["./node_modules/@bestiary-ui/styles-core/dist/vscode.css-custom-data.json"]`).
+
+## Note for `postcss-import@16` Users
+
+`postcss-import@16` does not read `package.json#exports` subpath mappings. When bundling CSS with `postcss-import`, either import via the `dist/` path directly:
+
+```css
+@import "@bestiary-ui/styles-core/dist/index.css";
+@import "@bestiary-ui/styles-core/dist/themes.css";
+```
+
+or configure a custom `resolve` hook using Node's `require.resolve` (or `createRequire(import.meta.url).resolve`).
+
+## TypeScript / JSON
+
+```ts
+import {
+    BESTIARY_LAYERS,
+    LAYER_PREAMBLE,
+    tokens,
+    type ThemeName,
+    type AccentName,
+    type TokenName,
+} from "@bestiary-ui/styles-core";
+```
+
+## License
+
+MIT

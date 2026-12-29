@@ -1,0 +1,92 @@
+@layer bestiary.base {
+    html {
+        font-family: var(--b-font-sans);
+        line-height: var(--b-leading-normal);
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+        background-color: var(--b-bg-canvas);
+        color: var(--b-text-main);
+        font-size: var(--b-text-md);
+    }
+
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6 {
+        line-height: var(--b-leading-tight);
+        font-weight: 600;
+        letter-spacing: -0.015em;
+    }
+
+    a {
+        color: var(--b-color-primary);
+        text-underline-offset: 0.2em;
+        transition: color var(--b-duration-fast) var(--b-ease-default);
+
+        &:hover {
+            color: color-mix(in oklch, var(--b-color-primary), var(--b-text-main) 18%);
+        }
+    }
+
+    code,
+    pre,
+    kbd,
+    samp {
+        font-family: var(--b-font-mono);
+    }
+
+    :focus-visible {
+        outline: var(--b-ring-width) solid var(--b-ring-color);
+        outline-offset: var(--b-ring-offset);
+    }
+
+    ::selection {
+        background-color: color-mix(in oklch, var(--b-color-primary) 22%, transparent);
+        color: var(--b-text-main);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        :root {
+            --b-duration-fast: 0.01ms;
+            --b-duration-normal: 0.01ms;
+        }
+
+        *,
+        *::before,
+        *::after {
+            scroll-behavior: auto !important;
+        }
+    }
+
+    @media print {
+        :root {
+            color-scheme: light;
+            --b-bg-canvas: oklch(100% 0 0);
+            --b-bg-surface: oklch(100% 0 0);
+            --b-bg-elevated: oklch(100% 0 0);
+            --b-text-main: oklch(0% 0 0);
+            --b-shadow-xs: none;
+            --b-shadow-sm: none;
+            --b-shadow: none;
+            --b-shadow-md: none;
+            --b-shadow-lg: none;
+        }
+
+        body {
+            background-color: #fff;
+            color: #000;
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-shadow: none !important;
+            text-shadow: none !important;
+        }
+    }
+}
