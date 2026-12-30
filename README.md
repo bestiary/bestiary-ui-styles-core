@@ -1,6 +1,6 @@
 # `@bestiary-ui/styles-core`
 
-Shared CSS foundation for the **Bestiary UI** ecosystem (`@bestiary-ui/styles` and `@bestiary-ui/styles-utils`).
+Zero-dependency, framework-agnostic modern CSS foundation — Cascade Layers (`@layer`), modern reset, 87 WCAG AA/AAA-verified parametric OKLCH design tokens (`--b-*`), and an opt-in 5-axis theme system (~4.5 KB gzip). Works standalone in any HTML/CSS/JS, SSR, or frontend framework project (Vue, React, Svelte, Astro, Angular, etc.).
 
 ## What's Included
 
@@ -20,10 +20,14 @@ Shared CSS foundation for the **Bestiary UI** ecosystem (`@bestiary-ui/styles` a
 ## Install
 
 ```bash
+npm install @bestiary-ui/styles-core
+# or
 pnpm add @bestiary-ui/styles-core
+# or
+yarn add @bestiary-ui/styles-core
 ```
 
-> Installed automatically as a dependency of `@bestiary-ui/styles` and `@bestiary-ui/styles-utils` — add it directly only if you want the CSS foundation and tokens standalone.
+> Works with any bundler (Vite, Webpack, Parcel, Rollup, LightningCSS), PostCSS, or directly via `<link rel="stylesheet">` in plain HTML. Also installed automatically when using `@bestiary-ui/styles` or `@bestiary-ui/styles-utils`.
 
 ## Quick Start
 
@@ -67,6 +71,15 @@ Because `--b-color-primary` and neutral surfaces derive from parametric OKLCH kn
 ```
 
 You can also tint neutrals via `--b-neutral-h` (default `260`) and `--b-neutral-c` (default `1`, set to `0` for pure achromatic grays).
+
+### Fully Custom 1-File Theme (Zero Built-in Themes)
+
+Built-in themes (`themes.css`, `themes/*.css`) are **100% opt-in** and are not bundled into `index.css`. If you only want your own custom light/dark theme with zero bytes of built-in themes, simply omit `themes*.css` and import your own theme file:
+
+```css
+@import "@bestiary-ui/styles-core/index.css";
+@import "./my-theme.css"; /* defines your own :root and [data-theme="dark"] inside @layer bestiary.theme */
+```
 
 ## Zero-FOUC Setup
 
