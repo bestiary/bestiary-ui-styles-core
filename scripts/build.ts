@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { transform } from "lightningcss";
+import { Features, transform } from "lightningcss";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const pkgRoot = resolve(__dirname, "..");
@@ -148,6 +148,7 @@ function compileAndWriteCss(
         filename: relPath,
         code: Buffer.from(rawCss),
         targets: CSS_TARGETS,
+        exclude: Features.LightDark,
         minify: true,
         errorRecovery: false,
     });
@@ -185,20 +186,22 @@ function parameterizeNeutralOklch(value: string): string {
         : `oklch(${lightness} ${chromaExpr} var(--b-neutral-h))`;
 }
 
+const UNIFIED_PRIMARY_EXPR =
+    "oklch(calc(var(--b-primary-l) * (1 - var(--b-is-mono)) + var(--b-mono-primary-l) * var(--b-is-mono)) calc(var(--b-brand-c) * var(--b-primary-c-scale) * (1 - var(--b-is-mono))) var(--b-brand-h))";
+const UNIFIED_ON_PRIMARY_EXPR =
+    "oklch(calc(var(--b-on-primary-l) * (1 - var(--b-is-mono)) + var(--b-mono-on-primary-l) * var(--b-is-mono)) calc(var(--b-on-primary-c) * (1 - var(--b-is-mono))) var(--b-brand-h))";
+
 function toParametricCssValue(
     tokenName: string,
     staticValue: string,
     mode: "default" | "light" | "dark" | "hc-light" | "hc-dark" | "other"
 ): string {
     if (tokenName === "--b-color-primary") {
-        return "oklch(var(--b-primary-l) calc(var(--b-brand-c) * var(--b-primary-c-scale)) var(--b-brand-h))";
+        return UNIFIED_PRIMARY_EXPR;
     }
 
     if (tokenName === "--b-color-on-primary") {
-        if (mode === "default" || mode === "light" || mode === "dark") {
-            return "oklch(var(--b-on-primary-l) var(--b-on-primary-c) var(--b-brand-h))";
-        }
-        return staticValue;
+        return UNIFIED_ON_PRIMARY_EXPR;
     }
 
     if (tokenName === "--b-ring-color") {
@@ -296,7 +299,11 @@ function generateThemeRule(themeKey: string, theme: ResolvedThemeSpec): string {
     if (theme.colorScheme) {
         decls.push(`color-scheme: ${theme.colorScheme};`);
     }
-    if (mode === "hc-light") {
+    if (mode === "light" || mode === "dark") {
+        decls.push("--b-hc-ring-color: initial;");
+        decls.push("--b-border-width: 1px;");
+        decls.push("--b-ring-width: 2px;");
+    } else if (mode === "hc-light") {
         decls.push("--b-hc-ring-color: oklch(0% 0 0);");
     } else if (mode === "hc-dark") {
         decls.push("--b-hc-ring-color: oklch(100% 0 0);");
@@ -360,9 +367,6 @@ function generateThemeCss(file: string, themeEntries: Array<[string, ResolvedThe
 
 function generateAccentsCss(accents: Record<string, AccentSpec>): string {
     const blocks: string[] = [];
-    const primaryExpr =
-        "oklch(var(--b-primary-l) calc(var(--b-brand-c) * var(--b-primary-c-scale)) var(--b-brand-h))";
-    const onPrimaryExpr = "oklch(var(--b-on-primary-l) var(--b-on-primary-c) var(--b-brand-h))";
 
     blocks.push(
         formatRuleBlock("[data-accent]", [
@@ -372,29 +376,21 @@ function generateAccentsCss(accents: Record<string, AccentSpec>): string {
 
     for (const [name, spec] of Object.entries(accents)) {
         if (spec.inverted) {
-            const monoSelector = [
-                `[data-accent="${name}"]`,
-                `[data-theme][data-accent="${name}"]`,
-                `[data-contrast][data-accent="${name}"]`,
-                `[data-theme][data-contrast][data-accent="${name}"]`,
-                `[data-accent="${name}"] :is([data-theme], [data-contrast]):not([data-accent])`,
-            ].join(", ");
             blocks.push(
-                formatRuleBlock(monoSelector, [
-                    "--b-neutral-c: 0;",
-                    "--b-color-primary: oklch(var(--b-mono-primary-l) 0 var(--b-neutral-h));",
-                    "--b-color-on-primary: oklch(var(--b-mono-on-primary-l) 0 var(--b-neutral-h));",
+                formatRuleBlock(`[data-accent="${name}"]`, [
+                    "--b-is-mono: 1;",
+                    `--b-color-primary: ${UNIFIED_PRIMARY_EXPR};`,
+                    `--b-color-on-primary: ${UNIFIED_ON_PRIMARY_EXPR};`,
                 ])
             );
         } else {
             blocks.push(
                 formatRuleBlock(`[data-accent="${name}"]`, [
+                    "--b-is-mono: 0;",
                     `--b-brand-h: ${spec.h};`,
                     `--b-brand-c: ${spec.c};`,
-                    "--b-neutral-h: 260;",
-                    "--b-neutral-c: 1;",
-                    `--b-color-primary: ${primaryExpr};`,
-                    `--b-color-on-primary: ${onPrimaryExpr};`,
+                    `--b-color-primary: ${UNIFIED_PRIMARY_EXPR};`,
+                    `--b-color-on-primary: ${UNIFIED_ON_PRIMARY_EXPR};`,
                 ])
             );
         }

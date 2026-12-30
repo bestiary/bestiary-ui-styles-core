@@ -13,9 +13,21 @@ export type BestiaryLayer = (typeof BESTIARY_LAYERS)[number];
 
 export const LAYER_PREAMBLE = `@layer ${BESTIARY_LAYERS.join(", ")};` as const;
 
-export const tokens = tokensJson;
+const resolvedTokens = {
+    ...tokensJson,
+    themes: {
+        ...tokensJson.themes,
+        system: {
+            ...tokensJson.themes.system,
+            colorScheme: tokensJson.themes.dark.colorScheme,
+            tokens: { ...tokensJson.themes.dark.tokens },
+        },
+    },
+};
 
-export type TokensSchema = typeof tokensJson;
+export const tokens = resolvedTokens;
+
+export type TokensSchema = typeof resolvedTokens;
 
 export type ThemeName = "light" | "dark" | "system";
 

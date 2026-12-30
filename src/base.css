@@ -18,9 +18,10 @@
     h4,
     h5,
     h6 {
+        font-family: var(--b-font-display);
         line-height: var(--b-leading-tight);
-        font-weight: 600;
-        letter-spacing: -0.015em;
+        font-weight: var(--b-font-weight-semibold);
+        letter-spacing: var(--b-tracking-tight);
     }
 
     a {
@@ -66,8 +67,25 @@
 
     @media print {
         :root,
-        [data-theme] {
+        [data-theme],
+        [data-contrast],
+        [data-accent] {
             color-scheme: light;
+            --b-primary-l: 42%;
+            --b-mono-primary-l: 0%;
+            --b-on-primary-l: 100%;
+            --b-on-primary-c: 0;
+            --b-mono-on-primary-l: 100%;
+            --b-color-primary: oklch(
+                calc(
+                        var(--b-primary-l) *
+                        (1 - var(--b-is-mono)) +
+                        var(--b-mono-primary-l) *
+                        var(--b-is-mono)
+                    )
+                    calc(var(--b-brand-c) * (1 - var(--b-is-mono))) var(--b-brand-h)
+            );
+            --b-color-on-primary: oklch(100% 0 0);
             --b-bg-canvas: oklch(100% 0 0);
             --b-bg-surface: oklch(100% 0 0);
             --b-bg-elevated: oklch(100% 0 0);
@@ -75,6 +93,7 @@
             --b-bg-muted: oklch(95% 0 0);
             --b-text-main: oklch(0% 0 0);
             --b-text-muted: oklch(32% 0 0);
+            --b-text-inverse: oklch(100% 0 0);
             --b-border-subtle: oklch(80% 0 0);
             --b-border-default: oklch(65% 0 0);
             --b-border-strong: oklch(35% 0 0);

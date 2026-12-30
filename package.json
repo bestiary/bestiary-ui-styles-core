@@ -2,7 +2,16 @@
     "name": "@bestiary-ui/styles-core",
     "version": "1.0.0",
     "description": "Shared CSS foundation (@layer, reset, OKLCH design tokens, base styles, and themes) for Bestiary UI",
+    "author": "Bestiary",
     "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/bestiary/bestiary-ui-styles-core.git"
+    },
+    "homepage": "https://github.com/bestiary/bestiary-ui-styles-core#readme",
+    "bugs": {
+        "url": "https://github.com/bestiary/bestiary-ui-styles-core/issues"
+    },
     "keywords": [
         "bestiary-ui",
         "css",

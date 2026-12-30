@@ -6,7 +6,7 @@ Shared CSS foundation for the **Bestiary UI** ecosystem (`@bestiary-ui/styles` a
 
 - **Cascade Layers (`layers.css`)**: Canonical `@layer bestiary.reset, bestiary.tokens, bestiary.theme, bestiary.base, bestiary.components, bestiary.utilities;` preamble prepended to every emitted CSS entry.
 - **Unified Modern Reset (`reset.css`)**: Clean preflight inside `@layer bestiary.reset` with IACVT-safe border fallback preserving native HTML semantics.
-- **Parametric OKLCH Design Tokens (`tokens.json` & `tokens.css`)**: WCAG AA/AAA-verified OKLCH Theme Tokens (`--b-*`) declared on `:where(:root)` (zero specificity) inside `@layer bestiary.tokens`. Compatible with Chrome 111 / Safari 16.4 / Firefox 113 (no `light-dark()` or relative color syntax). `dist/tokens.json` stores resolved static `oklch(...)` values for Rust fallbacks and IDE color swatches.
+- **Parametric OKLCH Design Tokens (`tokens.json` & `tokens.css`)**: WCAG AA/AAA-verified OKLCH Theme Tokens (`--b-*`) declared on `:where(:root)` (zero specificity) inside `@layer bestiary.tokens`. Compatible with Chrome 111 / Safari 16.4 / Firefox 113 (no `light-dark()` or relative color syntax). `dist/tokens.json` stores resolved static `oklch(...)` values for tooling and IDE color swatches.
 - **Base Styles (`base.css`)**: Typography defaults, `:focus-visible` ring, `::selection`, `prefers-reduced-motion`, and `@media print` inside `@layer bestiary.base`.
 - **5-Axis Theme System (`themes.css`, `themes/accents.css`, `themes/radius.css`, `themes/*.css`)**:
   1. `data-theme`: `light` | `dark` | `system`
@@ -51,16 +51,18 @@ All 5 axes are independent and can be combined freely on `<html>` or any subtree
 
 - `data-theme="light"` provides an explicit light reset for light islands inside dark pages.
 - `system` (`data-theme="system"` or omitted `data-theme`) + `data-contrast="high"` automatically switches to the dark WCAG AAA palette under `@media (prefers-color-scheme: dark)`.
-- `high-contrast.css` also honors OS-level `@media (prefers-contrast: more)` (opt out with `data-contrast="normal"`) and `@media (forced-colors: active)`.
+- `high-contrast.css` also honors OS-level `@media (prefers-contrast: more)` and `@media (forced-colors: active)`. `data-contrast="normal"` acts as an OS `prefers-contrast: more` opt-out; to reset back to normal contrast inside an explicit `data-contrast="high"` ancestor, set both `data-theme="light"` (or `"dark"`) and `data-contrast="normal"`.
 
 ## Rebrand in 2 Variables
 
-Because `--b-color-primary` and neutral surfaces derive from parametric OKLCH knobs, you can rebrand an entire app across light, dark, system, and high-contrast modes with just 2 CSS variables:
+Because `--b-color-primary` and neutral surfaces derive from parametric OKLCH knobs, you can rebrand an entire app across light, dark, system, and high-contrast modes with just 2 CSS variables inside `@layer bestiary.tokens` (so `[data-accent]` presets continue to work):
 
 ```css
-:root {
-    --b-brand-h: 255;    /* Brand hue (0–360) */
-    --b-brand-c: 0.16;   /* Brand chroma */
+@layer bestiary.tokens {
+    :root {
+        --b-brand-h: 255;    /* Brand hue (0–360) */
+        --b-brand-c: 0.16;   /* Brand chroma */
+    }
 }
 ```
 
@@ -74,9 +76,11 @@ Place `<meta name="color-scheme">` and a tiny blocking inline script in `<head>`
 <meta name="color-scheme" content="light dark" />
 <script>
     (() => {
-        const d = document.documentElement;
-        const t = localStorage.getItem("b-theme") || "system";
-        d.dataset.theme = t;
+        let t = "system";
+        try {
+            t = localStorage.getItem("b-theme") || "system";
+        } catch {}
+        document.documentElement.dataset.theme = t;
     })();
 </script>
 ```

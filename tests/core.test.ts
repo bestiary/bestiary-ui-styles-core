@@ -149,11 +149,10 @@ describe("@bestiary-ui/styles-core", () => {
         expect(tokensCss).toContain("--b-primary-c-scale:1");
         expect(tokensCss).toContain("--b-mono-primary-l:18%");
         expect(tokensCss).toContain("--b-mono-on-primary-l:100%");
+        expect(tokensCss).toContain("--b-is-mono:0");
         expect(tokensCss).toContain("--b-hc-ring-color:initial");
         expect(tokensCss).toContain("--b-ring-color:var(--b-hc-ring-color,var(--b-color-primary))");
-        expect(tokensCss).toContain(
-            "--b-color-primary:oklch(var(--b-primary-l) calc(var(--b-brand-c) * var(--b-primary-c-scale)) var(--b-brand-h))"
-        );
+        expect(tokensCss).toContain("var(--b-is-mono)");
         expect(tokensCss).toContain("var(--b-neutral-h)");
         expect(tokensCss).toContain("var(--b-neutral-c)");
         expect(tokensCss).not.toContain("light-dark(");
@@ -164,11 +163,12 @@ describe("@bestiary-ui/styles-core", () => {
         expect(indexCss).toContain(":where(:root)");
     });
 
-    it("validates every built CSS file with lightningcss with zero warnings and no @apply", () => {
+    it("validates every built CSS file with lightningcss with zero warnings, no @apply, and no --lightningcss- artifacts", () => {
         const cssFiles = collectCssFiles(distDir);
         for (const file of cssFiles) {
             const content = readFileSync(file, "utf8");
             expect(content).not.toMatch(/@apply\b/);
+            expect(content).not.toContain("--lightningcss-");
 
             const res = transform({
                 filename: relative(pkgRoot, file),
@@ -353,17 +353,23 @@ describe("@bestiary-ui/styles-core", () => {
         expect(checked).toBe(24);
     });
 
-    it("prevents IACVT border bug in reset.css and includes @media print in base.css", () => {
+    it("prevents IACVT border bug and list bullet overflow in reset.css and includes @media print in base.css", () => {
         const resetCss = readFileSync(join(distDir, "reset.css"), "utf8");
         expect(resetCss).toContain("var(--b-border-default,oklch(84% .01 260))");
+        expect(resetCss).toContain("list-style:none");
 
         const baseCss = readFileSync(join(distDir, "base.css"), "utf8");
         const indexCss = readFileSync(join(distDir, "index.css"), "utf8");
         expect(baseCss).not.toContain("&:hover");
         expect(indexCss).not.toContain("&:hover");
         expect(baseCss).toContain("a:hover");
+        expect(baseCss).toContain("font-family:var(--b-font-display)");
+        expect(baseCss).toContain("font-weight:var(--b-font-weight-semibold)");
+        expect(baseCss).toContain("letter-spacing:var(--b-tracking-tight)");
         expect(baseCss).toContain("@media print");
-        expect(baseCss).toContain(":root,[data-theme]");
+        expect(baseCss).toContain(":root,[data-theme],[data-contrast],[data-accent]");
+        expect(baseCss).toContain("--b-primary-l:42%");
+        expect(baseCss).toContain("--b-mono-primary-l:0%");
         expect(baseCss).toContain("--b-bg-sunken:");
         expect(baseCss).toContain("--b-border-default:");
         expect(baseCss).toContain("box-shadow:none!important");
@@ -376,9 +382,13 @@ describe("@bestiary-ui/styles-core", () => {
         expect(lightCss).toContain("@layer bestiary.theme");
         expect(lightCss).toContain("[data-theme=light]");
         expect(lightCss).toContain("color-scheme:light");
+        expect(lightCss).toContain("--b-hc-ring-color:initial");
+        expect(lightCss).toContain("--b-border-width:1px");
+        expect(lightCss).toContain("--b-ring-width:2px");
 
         const darkCss = readFileSync(join(distDir, "themes/dark.css"), "utf8");
         expect(darkCss).toContain("[data-theme=dark]");
+        expect(darkCss).toContain("--b-hc-ring-color:initial");
         expect(darkCss).toContain("--b-primary-l:68%");
         expect(darkCss).toContain("--b-primary-c-scale:1.05");
         expect(darkCss).toContain("--b-mono-primary-l:96%");
@@ -386,17 +396,18 @@ describe("@bestiary-ui/styles-core", () => {
 
         const systemCss = readFileSync(join(distDir, "themes/system.css"), "utf8");
         expect(systemCss).toContain("prefers-color-scheme:dark");
-        expect(systemCss).toContain(":where(:root:not([data-theme]),:root[data-theme=system])");
+        expect(systemCss).toContain(":where(:root:not([data-theme])),[data-theme=system]");
         expect(systemCss).toContain("--b-primary-l:68%");
         expect(systemCss).toContain("--b-primary-c-scale:1.05");
         expect(systemCss).toContain("--b-mono-primary-l:96%");
 
         const hcCss = readFileSync(join(distDir, "themes/high-contrast.css"), "utf8");
         expect(hcCss).toContain("[data-contrast=high]");
+        expect(hcCss).not.toContain("data-theme=high-contrast");
         expect(hcCss).toContain("[data-theme=light][data-contrast=high]");
         expect(hcCss).toContain("[data-theme=dark][data-contrast=high]");
         expect(hcCss).toContain("[data-theme=light]:not([data-contrast=normal])");
-        expect(hcCss).toContain(":root[data-theme=system]:not([data-contrast=normal])");
+        expect(hcCss).toContain("[data-theme=system]:not([data-contrast=normal])");
         expect(hcCss).toContain("--b-hc-ring-color:oklch(0% 0 0)");
         expect(hcCss).toContain("--b-hc-ring-color:oklch(100% 0 0)");
         expect(hcCss).toContain(
@@ -408,9 +419,7 @@ describe("@bestiary-ui/styles-core", () => {
         expect(hcCss).toContain("--b-color-primary:Highlight!important");
         expect(hcCss).toContain("--b-mono-primary-l:0%");
         expect(hcCss).toContain("--b-mono-primary-l:100%");
-        expect(hcCss).toContain(
-            ":where(:root:not([data-theme]),:root[data-theme=system])[data-contrast=high]"
-        );
+        expect(hcCss).toContain("[data-theme=system][data-contrast=high]");
 
         const compactCss = readFileSync(join(distDir, "themes/compact.css"), "utf8");
         expect(compactCss).toContain("[data-density=compact]");
@@ -422,16 +431,14 @@ describe("@bestiary-ui/styles-core", () => {
             expect(accentsCss).toContain(`[data-accent=${accent}]`);
         }
         expect(accentsCss).not.toContain(":not(#_)");
+        expect(accentsCss).not.toContain("--b-neutral-h:260");
+        expect(accentsCss).not.toContain("--b-neutral-c:");
+        expect(accentsCss).not.toContain(":is([data-theme]");
+        expect(accentsCss).toContain("[data-accent=mono]{--b-is-mono:1");
+        expect(accentsCss).toContain("--b-is-mono:0");
         expect(accentsCss).toContain(
             "[data-accent]{--b-ring-color:var(--b-hc-ring-color,var(--b-color-primary))}"
         );
-        expect(accentsCss).toContain(
-            "--b-color-primary:oklch(var(--b-mono-primary-l) 0 var(--b-neutral-h))"
-        );
-        expect(accentsCss).toContain(
-            "--b-color-on-primary:oklch(var(--b-mono-on-primary-l) 0 var(--b-neutral-h))"
-        );
-        expect(accentsCss).toContain("calc(var(--b-brand-c) * var(--b-primary-c-scale))");
 
         const radiusCss = readFileSync(join(distDir, "themes/radius.css"), "utf8");
         for (const radius of ["sharp", "default", "round"]) {
@@ -467,7 +474,10 @@ describe("@bestiary-ui/styles-core", () => {
         const distMod = await import(pathToFileURL(join(distDir, "index.js")).href);
         expect(distMod.BESTIARY_LAYERS).toEqual(BESTIARY_LAYERS);
         expect(distMod.LAYER_PREAMBLE).toBe(LAYER_PREAMBLE);
-        expect(distMod.tokens.default.colors["--b-color-primary"]).toBe("oklch(50% 0.15 164)");
+        expect(distMod.tokens).toEqual(tokens);
+        expect(distMod.tokens.themes.system.tokens["--b-bg-canvas"]).toBe(
+            distMod.tokens.themes.dark.tokens["--b-bg-canvas"]
+        );
 
         const pkgJson = JSON.parse(readFileSync(join(pkgRoot, "package.json"), "utf8"));
         expect(pkgJson.exports["./package.json"]).toBe("./package.json");
