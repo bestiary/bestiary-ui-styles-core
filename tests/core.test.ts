@@ -375,6 +375,31 @@ describe("@bestiary-ui/styles-core", () => {
         expect(baseCss).toContain("box-shadow:none!important");
         expect(baseCss).toContain("--b-duration-slow:.01ms");
         expect(baseCss).toContain("--b-shadow-xl:none");
+
+        const printBlockStart = baseCss.indexOf("@media print");
+        expect(printBlockStart).toBeGreaterThan(-1);
+        const printBlock = baseCss.slice(printBlockStart);
+        for (const semantic of ["secondary", "success", "info", "warning", "danger", "contrast"]) {
+            const colorMatch = printBlock.match(
+                new RegExp(`--b-color-${semantic}:(oklch\\([^)]+\\))`)
+            );
+            const onColorMatch = printBlock.match(
+                new RegExp(`--b-color-on-${semantic}:(oklch\\([^)]+\\))`)
+            );
+            expect(colorMatch, `missing @media print --b-color-${semantic}`).not.toBeNull();
+            expect(onColorMatch, `missing @media print --b-color-on-${semantic}`).not.toBeNull();
+
+            const colorVal = colorMatch?.[1] ?? "";
+            const onColorVal = onColorMatch?.[1] ?? "";
+            expect(
+                contrastRatio(colorVal, "oklch(100% 0 0)"),
+                `print --b-color-${semantic} on #fff must be >= 4.5:1`
+            ).toBeGreaterThanOrEqual(4.5);
+            expect(
+                contrastRatio(onColorVal, colorVal),
+                `print --b-color-on-${semantic} on --b-color-${semantic} must be >= 4.5:1`
+            ).toBeGreaterThanOrEqual(4.5);
+        }
     });
 
     it("supports all 5 orthogonal theme axes, aggregated dist/themes.css, accents.css, and radius.css", () => {
