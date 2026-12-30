@@ -179,22 +179,12 @@ function toParametricCssValue(
     staticValue: string,
     mode: "default" | "light" | "dark" | "hc-light" | "hc-dark" | "other"
 ): string {
-    if (tokenName === "--b-primary-c") {
-        if (mode === "default" || mode === "light") return "var(--b-brand-c)";
-        if (mode === "dark" || mode === "hc-light" || mode === "hc-dark") {
-            return "calc(var(--b-brand-c) * 1.05)";
-        }
-    }
-
     if (tokenName === "--b-color-primary") {
-        return "oklch(var(--b-primary-l) var(--b-primary-c) var(--b-brand-h))";
+        return "oklch(var(--b-primary-l) calc(var(--b-brand-c) * var(--b-primary-c-scale)) var(--b-brand-h))";
     }
 
     if (tokenName === "--b-color-on-primary") {
-        if (mode === "default" || mode === "light") {
-            return "oklch(var(--b-on-primary-l) var(--b-on-primary-c) var(--b-brand-h))";
-        }
-        if (mode === "dark") {
+        if (mode === "default" || mode === "light" || mode === "dark") {
             return "oklch(var(--b-on-primary-l) var(--b-on-primary-c) var(--b-brand-h))";
         }
         return staticValue;
@@ -312,26 +302,29 @@ function generateThemeRule(themeKey: string, theme: ResolvedThemeSpec): string {
 
 const FORCED_COLORS_RULE = [
     "    @media (forced-colors: active) {",
-    "        :where(:root) {",
-    "            --b-color-primary: Highlight;",
-    "            --b-color-on-primary: HighlightText;",
-    "            --b-bg-canvas: Canvas;",
-    "            --b-bg-surface: Canvas;",
-    "            --b-bg-elevated: Canvas;",
-    "            --b-bg-sunken: Canvas;",
-    "            --b-bg-muted: Canvas;",
-    "            --b-text-main: CanvasText;",
-    "            --b-text-muted: CanvasText;",
-    "            --b-border-subtle: ButtonBorder;",
-    "            --b-border-default: ButtonBorder;",
-    "            --b-border-strong: ButtonBorder;",
-    "            --b-ring-color: Highlight;",
-    "            --b-shadow-xs: none;",
-    "            --b-shadow-sm: none;",
-    "            --b-shadow: none;",
-    "            --b-shadow-md: none;",
-    "            --b-shadow-lg: none;",
-    "            --b-shadow-xl: none;",
+    "        :root,",
+    "        [data-theme],",
+    "        [data-contrast],",
+    "        [data-accent] {",
+    "            --b-color-primary: Highlight !important;",
+    "            --b-color-on-primary: HighlightText !important;",
+    "            --b-bg-canvas: Canvas !important;",
+    "            --b-bg-surface: Canvas !important;",
+    "            --b-bg-elevated: Canvas !important;",
+    "            --b-bg-sunken: Canvas !important;",
+    "            --b-bg-muted: Canvas !important;",
+    "            --b-text-main: CanvasText !important;",
+    "            --b-text-muted: CanvasText !important;",
+    "            --b-border-subtle: ButtonBorder !important;",
+    "            --b-border-default: ButtonBorder !important;",
+    "            --b-border-strong: ButtonBorder !important;",
+    "            --b-ring-color: Highlight !important;",
+    "            --b-shadow-xs: none !important;",
+    "            --b-shadow-sm: none !important;",
+    "            --b-shadow: none !important;",
+    "            --b-shadow-md: none !important;",
+    "            --b-shadow-lg: none !important;",
+    "            --b-shadow-xl: none !important;",
     "        }",
     "    }",
 ].join("\n");
@@ -346,62 +339,42 @@ function generateThemeCss(file: string, themeEntries: Array<[string, ResolvedThe
 
 function generateAccentsCss(accents: Record<string, AccentSpec>): string {
     const blocks: string[] = [];
+    const primaryExpr =
+        "oklch(var(--b-primary-l) calc(var(--b-brand-c) * var(--b-primary-c-scale)) var(--b-brand-h))";
+    const onPrimaryExpr = "oklch(var(--b-on-primary-l) var(--b-on-primary-c) var(--b-brand-h))";
+
+    blocks.push(
+        formatRuleBlock(
+            '[data-accent]:not([data-contrast="high"]):not([data-theme="high-contrast"])',
+            ["--b-ring-color: var(--b-color-primary);"]
+        )
+    );
 
     for (const [name, spec] of Object.entries(accents)) {
         if (spec.inverted) {
+            const monoSelector = [
+                `[data-accent="${name}"]:not(#_)`,
+                `[data-accent="${name}"] :is([data-theme], [data-contrast]):not([data-accent]):not(#_)`,
+            ].join(", ");
             blocks.push(
-                formatRuleBlock(`[data-accent="${name}"]`, [
+                formatRuleBlock(monoSelector, [
                     `--b-brand-h: ${spec.h};`,
                     `--b-brand-c: ${spec.c};`,
-                    "--b-color-primary: oklch(18% 0 0);",
-                    "--b-color-on-primary: oklch(100% 0 0);",
+                    "--b-neutral-c: 0;",
+                    "--b-primary-l: var(--b-mono-primary-l);",
+                    "--b-on-primary-l: var(--b-mono-on-primary-l);",
+                    "--b-on-primary-c: 0;",
+                    `--b-color-primary: ${primaryExpr};`,
+                    `--b-color-on-primary: ${onPrimaryExpr};`,
                 ])
-            );
-            blocks.push(
-                formatRuleBlock(
-                    `[data-theme="dark"][data-accent="${name}"], [data-theme="dark"] [data-accent="${name}"]`,
-                    ["--b-color-primary: oklch(96% 0 0);", "--b-color-on-primary: oklch(12% 0 0);"]
-                )
-            );
-            blocks.push(
-                formatRuleBlock(
-                    `:where(:root:not([data-theme]), :root[data-theme="system"])[data-accent="${name}"], :where(:root:not([data-theme]), :root[data-theme="system"]) [data-accent="${name}"]`,
-                    ["--b-color-primary: oklch(96% 0 0);", "--b-color-on-primary: oklch(12% 0 0);"],
-                    "(prefers-color-scheme: dark)"
-                )
-            );
-            blocks.push(
-                formatRuleBlock(
-                    `[data-theme="light"][data-accent="${name}"], [data-theme="light"] [data-accent="${name}"]`,
-                    ["--b-color-primary: oklch(18% 0 0);", "--b-color-on-primary: oklch(100% 0 0);"]
-                )
-            );
-            blocks.push(
-                formatRuleBlock(
-                    `[data-contrast="high"][data-accent="${name}"], [data-contrast="high"] [data-accent="${name}"], [data-theme="high-contrast"][data-accent="${name}"]`,
-                    ["--b-color-primary: oklch(0% 0 0);", "--b-color-on-primary: oklch(100% 0 0);"]
-                )
-            );
-            blocks.push(
-                formatRuleBlock(
-                    `[data-theme="dark"][data-contrast="high"][data-accent="${name}"], [data-theme="dark"][data-contrast="high"] [data-accent="${name}"]`,
-                    ["--b-color-primary: oklch(100% 0 0);", "--b-color-on-primary: oklch(0% 0 0);"]
-                )
-            );
-            blocks.push(
-                formatRuleBlock(
-                    `:where(:root:not([data-theme]), :root[data-theme="system"])[data-contrast="high"][data-accent="${name}"], :where(:root:not([data-theme]), :root[data-theme="system"])[data-contrast="high"] [data-accent="${name}"]`,
-                    ["--b-color-primary: oklch(100% 0 0);", "--b-color-on-primary: oklch(0% 0 0);"],
-                    "(prefers-color-scheme: dark)"
-                )
             );
         } else {
             blocks.push(
                 formatRuleBlock(`[data-accent="${name}"]`, [
                     `--b-brand-h: ${spec.h};`,
                     `--b-brand-c: ${spec.c};`,
-                    "--b-color-primary: oklch(var(--b-primary-l) var(--b-primary-c) var(--b-brand-h));",
-                    "--b-color-on-primary: oklch(var(--b-on-primary-l) var(--b-on-primary-c) var(--b-brand-h));",
+                    `--b-color-primary: ${primaryExpr};`,
+                    `--b-color-on-primary: ${onPrimaryExpr};`,
                 ])
             );
         }
@@ -417,6 +390,116 @@ function generateRadiusCss(radiusPresets: Record<string, Record<string, string>>
         blocks.push(formatRuleBlock(`[data-radius="${name}"]`, decls));
     }
     return `@layer bestiary.theme {\n${blocks.join("\n\n")}\n}\n`;
+}
+
+function generateIndexDts(
+    resolvedTokensData: Omit<TokensJson, "themes"> & {
+        themes: Record<string, ResolvedThemeSpec>;
+    },
+    preamble: string
+): string {
+    const formatRecord = (record: Record<string, string>, indent = "        "): string => {
+        const entries = Object.entries(record).map(
+            ([k, v]) => `${indent}readonly ${JSON.stringify(k)}: ${JSON.stringify(v)};`
+        );
+        return `{\n${entries.join("\n")}\n${indent.slice(4)}}`;
+    };
+
+    const accentEntries = Object.entries(resolvedTokensData.accents).map(([k, v]) => {
+        const fields = [
+            `readonly h: ${v.h};`,
+            `readonly c: ${v.c};`,
+            ...(v.inverted ? ["readonly inverted: true;"] : []),
+        ];
+        return `        readonly ${JSON.stringify(k)}: { ${fields.join(" ")} };`;
+    });
+
+    const radiusEntries = Object.entries(resolvedTokensData.radiusPresets).map(
+        ([k, v]) => `        readonly ${JSON.stringify(k)}: ${formatRecord(v, "            ")};`
+    );
+
+    const themeEntries = Object.entries(resolvedTokensData.themes).map(([k, t]) => {
+        const lines: string[] = [
+            `            readonly file: ${JSON.stringify(t.file)};`,
+            `            readonly selector: ${JSON.stringify(t.selector)};`,
+        ];
+        if (t.extends) {
+            lines.push(`            readonly extends: ${JSON.stringify(t.extends)};`);
+        }
+        if (t.media) {
+            lines.push(`            readonly media: ${JSON.stringify(t.media)};`);
+        }
+        if (t.mediaRules) {
+            const ruleTypes = t.mediaRules
+                .map(
+                    (r) =>
+                        `{ readonly media: ${JSON.stringify(r.media)}; readonly selector: ${JSON.stringify(r.selector)}; }`
+                )
+                .join(", ");
+            lines.push(`            readonly mediaRules: readonly [${ruleTypes}];`);
+        }
+        if (t.colorScheme) {
+            lines.push(`            readonly colorScheme: ${JSON.stringify(t.colorScheme)};`);
+        }
+        lines.push(`            readonly tokens: ${formatRecord(t.tokens, "                ")};`);
+        return `        readonly ${JSON.stringify(k)}: {\n${lines.join("\n")}\n        };`;
+    });
+
+    const layersTuple = resolvedTokensData.layers.map((l) => JSON.stringify(l)).join(", ");
+
+    return [
+        `export declare const BESTIARY_LAYERS: readonly [${layersTuple}];`,
+        "export type BestiaryLayer = (typeof BESTIARY_LAYERS)[number];",
+        `export declare const LAYER_PREAMBLE: ${JSON.stringify(preamble)};`,
+        "",
+        "export interface TokensSchema {",
+        `    readonly layers: readonly [${layersTuple}];`,
+        "    readonly default: {",
+        `        readonly colorScheme: ${JSON.stringify(resolvedTokensData.default.colorScheme)};`,
+        `        readonly parametric: ${formatRecord(resolvedTokensData.default.parametric, "            ")};`,
+        `        readonly colors: ${formatRecord(resolvedTokensData.default.colors, "            ")};`,
+        `        readonly surfaces: ${formatRecord(resolvedTokensData.default.surfaces, "            ")};`,
+        `        readonly borders: ${formatRecord(resolvedTokensData.default.borders, "            ")};`,
+        `        readonly spacing: ${formatRecord(resolvedTokensData.default.spacing, "            ")};`,
+        `        readonly radii: ${formatRecord(resolvedTokensData.default.radii, "            ")};`,
+        `        readonly typography: ${formatRecord(resolvedTokensData.default.typography, "            ")};`,
+        `        readonly shadows: ${formatRecord(resolvedTokensData.default.shadows, "            ")};`,
+        `        readonly zIndex: ${formatRecord(resolvedTokensData.default.zIndex, "            ")};`,
+        `        readonly motion: ${formatRecord(resolvedTokensData.default.motion, "            ")};`,
+        `        readonly breakpoints: ${formatRecord(resolvedTokensData.default.breakpoints, "            ")};`,
+        "    };",
+        "    readonly accents: {",
+        ...accentEntries,
+        "    };",
+        "    readonly radiusPresets: {",
+        ...radiusEntries,
+        "    };",
+        "    readonly themes: {",
+        ...themeEntries,
+        "    };",
+        "}",
+        "",
+        "export declare const tokens: TokensSchema;",
+        'export type ThemeName = "light" | "dark" | "system";',
+        'export type AccentName = keyof TokensSchema["accents"];',
+        'export type ContrastName = "normal" | "high";',
+        'export type DensityName = "normal" | "compact";',
+        'export type RadiusName = keyof TokensSchema["radiusPresets"];',
+        'export type BreakpointName = keyof TokensSchema["default"]["breakpoints"];',
+        'export type TokenCategory = Exclude<keyof TokensSchema["default"], "colorScheme" | "breakpoints">;',
+        "export type TokenName =",
+        '    | keyof TokensSchema["default"]["parametric"]',
+        '    | keyof TokensSchema["default"]["colors"]',
+        '    | keyof TokensSchema["default"]["surfaces"]',
+        '    | keyof TokensSchema["default"]["borders"]',
+        '    | keyof TokensSchema["default"]["spacing"]',
+        '    | keyof TokensSchema["default"]["radii"]',
+        '    | keyof TokensSchema["default"]["typography"]',
+        '    | keyof TokensSchema["default"]["shadows"]',
+        '    | keyof TokensSchema["default"]["zIndex"]',
+        '    | keyof TokensSchema["default"]["motion"];',
+        "",
+    ].join("\n");
 }
 
 function buildVscodeCustomData(tokensData: TokensJson): void {
@@ -530,7 +613,7 @@ function main(): void {
     compileAndWriteCss(radiusCss, join(distDir, "themes", "radius.css"), preamble, minified);
     builtCount++;
 
-    // 6. Resolved static tokens.json, Node 20.0+-compatible dist/index.js, & VS Code custom data
+    // 6. Resolved static tokens.json, Node 20.0+-compatible dist/index.js, self-contained dist/index.d.ts, & VS Code custom data
     writeFileSync(
         join(distDir, "tokens.json"),
         `${JSON.stringify(resolvedTokensData, null, 4)}\n`,
@@ -543,6 +626,11 @@ function main(): void {
         "",
     ].join("\n");
     writeFileSync(join(distDir, "index.js"), indexJs, "utf8");
+    writeFileSync(
+        join(distDir, "index.d.ts"),
+        generateIndexDts(resolvedTokensData, preamble),
+        "utf8"
+    );
     buildVscodeCustomData(tokensData);
 
     console.log(`Built ${builtCount} CSS entry points + tokens.json + IDE metadata into dist/`);

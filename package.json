@@ -43,7 +43,7 @@
         "./package.json": "./package.json"
     },
     "scripts": {
-        "build": "tsx scripts/build.ts && tsc -p tsconfig.json --emitDeclarationOnly",
+        "build": "tsx scripts/build.ts",
         "typecheck": "tsc -p tsconfig.json --noEmit",
         "format": "biome format --write src scripts tests biome.json package.json tsconfig.json",
         "format:check": "biome format src scripts tests biome.json package.json tsconfig.json",

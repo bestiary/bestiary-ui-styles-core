@@ -54,6 +54,7 @@
         :root {
             --b-duration-fast: 0.01ms;
             --b-duration-normal: 0.01ms;
+            --b-duration-slow: 0.01ms;
         }
 
         *,
@@ -75,6 +76,7 @@
             --b-shadow: none;
             --b-shadow-md: none;
             --b-shadow-lg: none;
+            --b-shadow-xl: none;
         }
 
         body {

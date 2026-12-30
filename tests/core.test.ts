@@ -1,4 +1,14 @@
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import {
+    existsSync,
+    mkdtempSync,
+    readdirSync,
+    readFileSync,
+    rmSync,
+    statSync,
+    writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { transform } from "lightningcss";
@@ -136,9 +146,11 @@ describe("@bestiary-ui/styles-core", () => {
         expect(tokensCss).toContain("--b-neutral-h:260");
         expect(tokensCss).toContain("--b-neutral-c:1");
         expect(tokensCss).toContain("--b-primary-l:50%");
-        expect(tokensCss).toContain("--b-primary-c:var(--b-brand-c)");
+        expect(tokensCss).toContain("--b-primary-c-scale:1");
+        expect(tokensCss).toContain("--b-mono-primary-l:18%");
+        expect(tokensCss).toContain("--b-mono-on-primary-l:100%");
         expect(tokensCss).toContain(
-            "--b-color-primary:oklch(var(--b-primary-l) var(--b-primary-c) var(--b-brand-h))"
+            "--b-color-primary:oklch(var(--b-primary-l) calc(var(--b-brand-c) * var(--b-primary-c-scale)) var(--b-brand-h))"
         );
         expect(tokensCss).toContain("var(--b-neutral-h)");
         expect(tokensCss).toContain("var(--b-neutral-c)");
@@ -338,6 +350,8 @@ describe("@bestiary-ui/styles-core", () => {
         const baseCss = readFileSync(join(distDir, "base.css"), "utf8");
         expect(baseCss).toContain("@media print");
         expect(baseCss).toContain("box-shadow:none!important");
+        expect(baseCss).toContain("--b-duration-slow:.01ms");
+        expect(baseCss).toContain("--b-shadow-xl:none");
     });
 
     it("supports all 5 orthogonal theme axes, aggregated dist/themes.css, accents.css, and radius.css", () => {
@@ -349,18 +363,28 @@ describe("@bestiary-ui/styles-core", () => {
         const darkCss = readFileSync(join(distDir, "themes/dark.css"), "utf8");
         expect(darkCss).toContain("[data-theme=dark]");
         expect(darkCss).toContain("--b-primary-l:68%");
-        expect(darkCss).toContain("calc(var(--b-brand-c) * 1.05)");
+        expect(darkCss).toContain("--b-primary-c-scale:1.05");
+        expect(darkCss).toContain("--b-mono-primary-l:96%");
+        expect(darkCss).toContain("--b-mono-on-primary-l:12%");
 
         const systemCss = readFileSync(join(distDir, "themes/system.css"), "utf8");
         expect(systemCss).toContain("prefers-color-scheme:dark");
         expect(systemCss).toContain(":where(:root:not([data-theme]),:root[data-theme=system])");
         expect(systemCss).toContain("--b-primary-l:68%");
+        expect(systemCss).toContain("--b-primary-c-scale:1.05");
+        expect(systemCss).toContain("--b-mono-primary-l:96%");
 
         const hcCss = readFileSync(join(distDir, "themes/high-contrast.css"), "utf8");
         expect(hcCss).toContain("[data-contrast=high]");
         expect(hcCss).toContain("[data-theme=dark][data-contrast=high]");
+        expect(hcCss).toContain("[data-theme=light]:not([data-contrast=normal])");
+        expect(hcCss).toContain(":root[data-theme=system]:not([data-contrast=normal])");
         expect(hcCss).toContain("prefers-contrast:more");
         expect(hcCss).toContain("forced-colors:active");
+        expect(hcCss).not.toMatch(/@media \(forced-colors:active\)\{:where\(:root\)/);
+        expect(hcCss).toContain("--b-color-primary:Highlight!important");
+        expect(hcCss).toContain("--b-mono-primary-l:0%");
+        expect(hcCss).toContain("--b-mono-primary-l:100%");
         expect(hcCss).toContain(
             ":where(:root:not([data-theme]),:root[data-theme=system])[data-contrast=high]"
         );
@@ -374,6 +398,13 @@ describe("@bestiary-ui/styles-core", () => {
         for (const accent of ["emerald", "blue", "indigo", "mono", "amber", "rose"]) {
             expect(accentsCss).toContain(`[data-accent=${accent}]`);
         }
+        expect(accentsCss).toContain(
+            "[data-accent]:not([data-contrast=high]):not([data-theme=high-contrast]){--b-ring-color:var(--b-color-primary)}"
+        );
+        expect(accentsCss).toContain("[data-accent=mono]:not(#_)");
+        expect(accentsCss).toContain("--b-primary-l:var(--b-mono-primary-l)");
+        expect(accentsCss).toContain("--b-on-primary-l:var(--b-mono-on-primary-l)");
+        expect(accentsCss).toContain("calc(var(--b-brand-c) * var(--b-primary-c-scale))");
 
         const radiusCss = readFileSync(join(distDir, "themes/radius.css"), "utf8");
         for (const radius of ["sharp", "default", "round"]) {
@@ -416,5 +447,50 @@ describe("@bestiary-ui/styles-core", () => {
         expect(pkgJson.exports["./themes.css"]).toBe("./dist/themes.css");
         expect(pkgJson.exports["./themes/accents.css"]).toBe("./dist/themes/accents.css");
         expect(pkgJson.exports["./themes/radius.css"]).toBe("./dist/themes/radius.css");
+    });
+
+    it("emits self-contained dist/index.d.ts without tokens.json import or broken .d.ts.map and compiles cleanly under NodeNext without skipLibCheck", () => {
+        const dtsPath = join(distDir, "index.d.ts");
+        const dts = readFileSync(dtsPath, "utf8");
+        expect(dts).not.toContain("./tokens.json");
+        expect(existsSync(join(distDir, "index.d.ts.map"))).toBe(false);
+
+        const tmpDir = mkdtempSync(join(tmpdir(), "bestiary-nodenext-"));
+        try {
+            const consumerPath = join(tmpDir, "consumer.ts");
+            const importPath = join(distDir, "index.js");
+            writeFileSync(
+                consumerPath,
+                [
+                    `import { BESTIARY_LAYERS, LAYER_PREAMBLE, tokens, type ThemeName, type TokenName } from ${JSON.stringify(importPath)};`,
+                    'export const theme: ThemeName = "dark";',
+                    'export const token: TokenName = "--b-primary-c-scale";',
+                    'export const systemCanvas: string = tokens.themes.system.tokens["--b-bg-canvas"];',
+                    'export const systemScheme: "dark" = tokens.themes.system.colorScheme;',
+                    "export const layersCount: number = BESTIARY_LAYERS.length + LAYER_PREAMBLE.length;",
+                    "",
+                ].join("\n"),
+                "utf8"
+            );
+
+            const tscBin = join(pkgRoot, "node_modules", ".bin", "tsc");
+            execFileSync(
+                tscBin,
+                [
+                    consumerPath,
+                    "--noEmit",
+                    "--strict",
+                    "--target",
+                    "ES2022",
+                    "--module",
+                    "NodeNext",
+                    "--moduleResolution",
+                    "NodeNext",
+                ],
+                { encoding: "utf8" }
+            );
+        } finally {
+            rmSync(tmpDir, { recursive: true, force: true });
+        }
     });
 });

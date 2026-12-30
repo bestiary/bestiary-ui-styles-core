@@ -17,6 +17,14 @@ Shared CSS foundation for the **Bestiary UI** ecosystem (`@bestiary-ui/styles` a
 - **IDE Autocomplete**: `vscode.css-custom-data.json` for all `--b-*` custom properties.
 - **TypeScript Exports**: `BESTIARY_LAYERS`, `LAYER_PREAMBLE`, `tokens`, `ThemeName`, `AccentName`, `ContrastName`, `DensityName`, `RadiusName`, `TokenName`, `BreakpointName`.
 
+## Install
+
+```bash
+pnpm add @bestiary-ui/styles-core
+```
+
+> Installed automatically as a dependency of `@bestiary-ui/styles` and `@bestiary-ui/styles-utils` — add it directly only if you want the CSS foundation and tokens standalone.
+
 ## Quick Start
 
 ```css
