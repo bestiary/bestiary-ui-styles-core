@@ -531,4 +531,44 @@ describe("@bestiary-ui/styles-core", () => {
             rmSync(tmpDir, { recursive: true, force: true });
         }
     });
+
+    it("emits valid web-types.json and vscode.html-custom-data.json for all 5 theme axes and 87 CSS tokens", () => {
+        const webTypes = JSON.parse(readFileSync(join(distDir, "web-types.json"), "utf8")) as {
+            name: string;
+            contributions: {
+                html: { attributes: Array<{ name: string; values: Array<{ name: string }> }> };
+                css: { properties: Array<{ name: string; description: string }> };
+            };
+        };
+        expect(webTypes.name).toBe("@bestiary-ui/styles-core");
+        const attrNames = webTypes.contributions.html.attributes.map((a) => a.name);
+        expect(attrNames).toEqual([
+            "data-theme",
+            "data-accent",
+            "data-contrast",
+            "data-density",
+            "data-radius",
+        ]);
+        const accentAttr = webTypes.contributions.html.attributes.find(
+            (a) => a.name === "data-accent"
+        );
+        expect(accentAttr?.values.map((v) => v.name)).toEqual([
+            "emerald",
+            "blue",
+            "indigo",
+            "mono",
+            "amber",
+            "rose",
+        ]);
+        expect(webTypes.contributions.css.properties.length).toBe(87);
+
+        const vscodeHtml = JSON.parse(
+            readFileSync(join(distDir, "vscode.html-custom-data.json"), "utf8")
+        ) as {
+            version: number;
+            globalAttributes: Array<{ name: string; values: Array<{ name: string }> }>;
+        };
+        expect(vscodeHtml.version).toBe(1.1);
+        expect(vscodeHtml.globalAttributes.map((a) => a.name)).toEqual(attrNames);
+    });
 });

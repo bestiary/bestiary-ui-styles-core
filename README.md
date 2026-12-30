@@ -14,7 +14,7 @@ Zero-dependency, framework-agnostic modern CSS foundation — Cascade Layers (`@
   3. `data-contrast`: `normal` (OS opt-out) | `high` (Light & Dark WCAG AAA ≥7.0:1 + `prefers-contrast: more` + `forced-colors: active`)
   4. `data-density`: `normal` | `compact` (scales `--b-space-unit` & typography without altering radii)
   5. `data-radius`: `sharp` | `default` | `round`
-- **IDE Autocomplete**: `vscode.css-custom-data.json` for all `--b-*` custom properties.
+- **IDE Autocomplete (Zero Plugins)**: `web-types.json` (automatic in WebStorm / JetBrains IDEs) + `vscode.css-custom-data.json` & `vscode.html-custom-data.json` (VS Code) for all 87 `--b-*` custom properties and 5 `data-*` theme attributes.
 - **TypeScript Exports**: `BESTIARY_LAYERS`, `LAYER_PREAMBLE`, `tokens`, `ThemeName`, `AccentName`, `ContrastName`, `DensityName`, `RadiusName`, `TokenName`, `BreakpointName`.
 
 ## Install
@@ -98,9 +98,16 @@ Place `<meta name="color-scheme">` and a tiny blocking inline script in `<head>`
 </script>
 ```
 
-## IDE Autocomplete (`vscode.css-custom-data.json`)
+## IDE Autocomplete
 
-The package ships with `@bestiary-ui/styles-core/vscode.css-custom-data.json` for `--b-*` token autocomplete and hover docs in VS Code (`"css.customData": ["./node_modules/@bestiary-ui/styles-core/dist/vscode.css-custom-data.json"]`).
+- **WebStorm / PhpStorm / IntelliJ IDEA:** works **automatically** out of the box via `"web-types": "./dist/web-types.json"` (autocompletes all 5 `data-*` theme attributes & their values in HTML/Vue/JSX, plus all 87 `--b-*` CSS custom properties).
+- **VS Code / Cursor:** add to `.vscode/settings.json`:
+  ```json
+  {
+      "css.customData": ["./node_modules/@bestiary-ui/styles-core/dist/vscode.css-custom-data.json"],
+      "html.customData": ["./node_modules/@bestiary-ui/styles-core/dist/vscode.html-custom-data.json"]
+  }
+  ```
 
 ## Note for `postcss-import@16` Users
 

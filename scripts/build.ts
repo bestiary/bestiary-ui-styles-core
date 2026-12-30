@@ -518,7 +518,7 @@ function generateIndexDts(
     ].join("\n");
 }
 
-function buildVscodeCustomData(tokensData: TokensJson): void {
+function buildIdeMetadata(tokensData: TokensJson): void {
     const properties: Array<{ name: string; description: string }> = [];
 
     for (const [category, label] of TOKEN_CATEGORY_LABELS) {
@@ -533,14 +533,96 @@ function buildVscodeCustomData(tokensData: TokensJson): void {
 
     properties.sort((a, b) => a.name.localeCompare(b.name));
 
-    const customData = {
-        version: 1.1,
-        properties,
-    };
-
+    // 1. VS Code CSS custom data
     writeFileSync(
         join(distDir, "vscode.css-custom-data.json"),
-        `${JSON.stringify(customData, null, 2)}\n`,
+        `${JSON.stringify({ version: 1.1, properties }, null, 2)}\n`,
+        "utf8"
+    );
+
+    // 2. HTML global attributes for the 5 orthogonal theme axes
+    const accentValues = Object.keys(tokensData.accents);
+    const radiusValues = Object.keys(tokensData.radiusPresets);
+    const htmlAttributes: Array<{
+        name: string;
+        description: string;
+        values: string[];
+    }> = [
+        {
+            name: "data-theme",
+            description: "Bestiary UI color scheme axis.",
+            values: ["light", "dark", "system"],
+        },
+        {
+            name: "data-accent",
+            description: "Bestiary UI brand accent preset axis.",
+            values: accentValues,
+        },
+        {
+            name: "data-contrast",
+            description: "Bestiary UI contrast axis (WCAG AAA high-contrast or OS opt-out).",
+            values: ["normal", "high"],
+        },
+        {
+            name: "data-density",
+            description: "Bestiary UI spacing & typography density axis.",
+            values: ["normal", "compact"],
+        },
+        {
+            name: "data-radius",
+            description: "Bestiary UI border-radius geometry axis.",
+            values: radiusValues,
+        },
+    ];
+
+    // 3. VS Code HTML custom data
+    const vscodeHtmlData = {
+        version: 1.1,
+        globalAttributes: htmlAttributes.map((attr) => ({
+            name: attr.name,
+            description: attr.description,
+            values: attr.values.map((v) => ({ name: v })),
+        })),
+    };
+    writeFileSync(
+        join(distDir, "vscode.html-custom-data.json"),
+        `${JSON.stringify(vscodeHtmlData, null, 2)}\n`,
+        "utf8"
+    );
+
+    // 4. JetBrains / WebStorm web-types.json (automatic zero-plugin IDE autocomplete)
+    const pkg = JSON.parse(readFileSync(join(pkgRoot, "package.json"), "utf8")) as {
+        name: string;
+        version: string;
+    };
+    const webTypes = {
+        $schema: "https://json.schemastore.org/web-types",
+        name: pkg.name,
+        version: pkg.version,
+        "description-markup": "markdown",
+        contributions: {
+            html: {
+                attributes: htmlAttributes.map((attr) => ({
+                    name: attr.name,
+                    description: attr.description,
+                    value: {
+                        kind: "plain",
+                        type: attr.values.map((v) => `"${v}"`).join(" | "),
+                    },
+                    values: attr.values.map((v) => ({ name: v })),
+                })),
+            },
+            css: {
+                properties: properties.map((p) => ({
+                    name: p.name,
+                    description: p.description,
+                })),
+            },
+        },
+    };
+    writeFileSync(
+        join(distDir, "web-types.json"),
+        `${JSON.stringify(webTypes, null, 2)}\n`,
         "utf8"
     );
 }
@@ -647,7 +729,7 @@ function main(): void {
         generateIndexDts(resolvedTokensData, preamble),
         "utf8"
     );
-    buildVscodeCustomData(tokensData);
+    buildIdeMetadata(tokensData);
 
     console.log(`Built ${builtCount} CSS entry points + tokens.json + IDE metadata into dist/`);
 }
