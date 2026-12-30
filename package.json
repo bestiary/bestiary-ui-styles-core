@@ -1,6 +1,6 @@
 {
     "name": "@bestiary-ui/styles-core",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "description": "Zero-dependency modern CSS foundation: @layer, reset, parametric OKLCH design tokens, base styles, and opt-in 5-axis themes",
     "author": "Bestiary",
     "license": "MIT",
@@ -30,8 +30,14 @@
     "engines": {
         "node": ">=20"
     },
-    "sideEffects": ["**/*.css"],
-    "files": ["dist", "README.md", "LICENSE"],
+    "sideEffects": [
+        "**/*.css"
+    ],
+    "files": [
+        "dist",
+        "README.md",
+        "LICENSE"
+    ],
     "style": "./dist/index.css",
     "web-types": "./dist/web-types.json",
     "exports": {
