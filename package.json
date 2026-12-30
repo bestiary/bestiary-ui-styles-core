@@ -1,7 +1,7 @@
 {
     "name": "@bestiary-ui/styles-core",
     "version": "1.0.0",
-    "description": "Shared CSS foundation (@layer, reset, OKLCH design tokens, base styles, and themes) for Bestiary UI",
+    "description": "Zero-dependency modern CSS foundation: @layer, reset, parametric OKLCH design tokens, base styles, and opt-in 5-axis themes",
     "author": "Bestiary",
     "license": "MIT",
     "repository": {
