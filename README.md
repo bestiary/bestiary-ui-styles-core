@@ -45,6 +45,20 @@ yarn add @bestiary-ui/styles-core
 
 Individual files can also be imported separately (`layers.css`, `reset.css`, `tokens.css`, `base.css`, `themes/light.css`, `themes/dark.css`, `themes/system.css`, `themes/high-contrast.css`, `themes/compact.css`).
 
+## CDN (No Build Step)
+
+```html
+<!-- Core foundation -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@bestiary-ui/styles-core@1/dist/index.css" />
+
+<!-- Optional: built-in themes, accents & radius presets -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@bestiary-ui/styles-core@1/dist/themes.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@bestiary-ui/styles-core@1/dist/themes/accents.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@bestiary-ui/styles-core@1/dist/themes/radius.css" />
+```
+
+*(Also available via `https://unpkg.com/@bestiary-ui/styles-core@1/dist/index.css`.)*
+
 ## 5 Orthogonal Theme Axes
 
 All 5 axes are independent and can be combined freely on `<html>` or any subtree (e.g. `<section data-theme="light">` inside a dark page):
