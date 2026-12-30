@@ -129,6 +129,12 @@ function validateCss(css: string, filename: string): void {
     }
 }
 
+const CSS_TARGETS = {
+    chrome: 111 << 16,
+    safari: (16 << 16) | (4 << 8),
+    firefox: 113 << 16,
+};
+
 function compileAndWriteCss(
     rawCss: string,
     outPath: string,
@@ -141,6 +147,7 @@ function compileAndWriteCss(
     const result = transform({
         filename: relPath,
         code: Buffer.from(rawCss),
+        targets: CSS_TARGETS,
         minify: true,
         errorRecovery: false,
     });
@@ -152,7 +159,11 @@ function compileAndWriteCss(
         throw new Error(`lightningcss transform warnings in ${relPath}:\n${details}`);
     }
 
-    const output = normalizePreamble(result.code.toString("utf8"), preamble, minifiedPreamble);
+    const output = normalizePreamble(
+        Buffer.from(result.code).toString("utf8"),
+        preamble,
+        minifiedPreamble
+    );
     validateCss(output, relPath);
     ensureDir(outPath);
     writeFileSync(outPath, output, "utf8");
@@ -190,11 +201,8 @@ function toParametricCssValue(
         return staticValue;
     }
 
-    if (
-        tokenName === "--b-ring-color" &&
-        (mode === "default" || mode === "light" || mode === "dark")
-    ) {
-        return "var(--b-color-primary)";
+    if (tokenName === "--b-ring-color") {
+        return "var(--b-hc-ring-color, var(--b-color-primary))";
     }
 
     if (tokenName === "--b-font-display") {
@@ -220,6 +228,7 @@ function generateTokensCss(tokensData: TokensJson): string {
     lines.push("@layer bestiary.tokens {");
     lines.push("    :where(:root) {");
     lines.push(`        color-scheme: ${tokensData.default.colorScheme};`);
+    lines.push("        --b-hc-ring-color: initial;");
 
     for (const [category] of TOKEN_CATEGORY_LABELS) {
         const group = tokensData.default[category];
@@ -287,6 +296,11 @@ function generateThemeRule(themeKey: string, theme: ResolvedThemeSpec): string {
     if (theme.colorScheme) {
         decls.push(`color-scheme: ${theme.colorScheme};`);
     }
+    if (mode === "hc-light") {
+        decls.push("--b-hc-ring-color: oklch(0% 0 0);");
+    } else if (mode === "hc-dark") {
+        decls.push("--b-hc-ring-color: oklch(100% 0 0);");
+    }
     for (const [name, value] of Object.entries(theme.tokens)) {
         const cssValue = toParametricCssValue(name, value, mode);
         decls.push(`${name}: ${cssValue};`);
@@ -329,9 +343,16 @@ const FORCED_COLORS_RULE = [
     "    }",
 ].join("\n");
 
+const CONTRAST_NORMAL_RULE = formatRuleBlock('[data-contrast="normal"]', [
+    "--b-hc-ring-color: initial;",
+    "--b-border-width: 1px;",
+    "--b-ring-width: 2px;",
+]);
+
 function generateThemeCss(file: string, themeEntries: Array<[string, ResolvedThemeSpec]>): string {
     const blocks = themeEntries.map(([key, theme]) => generateThemeRule(key, theme));
     if (file === "high-contrast.css") {
+        blocks.push(CONTRAST_NORMAL_RULE);
         blocks.push(FORCED_COLORS_RULE);
     }
     return `@layer bestiary.theme {\n${blocks.join("\n\n")}\n}\n`;
@@ -344,28 +365,25 @@ function generateAccentsCss(accents: Record<string, AccentSpec>): string {
     const onPrimaryExpr = "oklch(var(--b-on-primary-l) var(--b-on-primary-c) var(--b-brand-h))";
 
     blocks.push(
-        formatRuleBlock(
-            '[data-accent]:not([data-contrast="high"]):not([data-theme="high-contrast"])',
-            ["--b-ring-color: var(--b-color-primary);"]
-        )
+        formatRuleBlock("[data-accent]", [
+            "--b-ring-color: var(--b-hc-ring-color, var(--b-color-primary));",
+        ])
     );
 
     for (const [name, spec] of Object.entries(accents)) {
         if (spec.inverted) {
             const monoSelector = [
-                `[data-accent="${name}"]:not(#_)`,
-                `[data-accent="${name}"] :is([data-theme], [data-contrast]):not([data-accent]):not(#_)`,
+                `[data-accent="${name}"]`,
+                `[data-theme][data-accent="${name}"]`,
+                `[data-contrast][data-accent="${name}"]`,
+                `[data-theme][data-contrast][data-accent="${name}"]`,
+                `[data-accent="${name}"] :is([data-theme], [data-contrast]):not([data-accent])`,
             ].join(", ");
             blocks.push(
                 formatRuleBlock(monoSelector, [
-                    `--b-brand-h: ${spec.h};`,
-                    `--b-brand-c: ${spec.c};`,
                     "--b-neutral-c: 0;",
-                    "--b-primary-l: var(--b-mono-primary-l);",
-                    "--b-on-primary-l: var(--b-mono-on-primary-l);",
-                    "--b-on-primary-c: 0;",
-                    `--b-color-primary: ${primaryExpr};`,
-                    `--b-color-on-primary: ${onPrimaryExpr};`,
+                    "--b-color-primary: oklch(var(--b-mono-primary-l) 0 var(--b-neutral-h));",
+                    "--b-color-on-primary: oklch(var(--b-mono-on-primary-l) 0 var(--b-neutral-h));",
                 ])
             );
         } else {
@@ -373,6 +391,8 @@ function generateAccentsCss(accents: Record<string, AccentSpec>): string {
                 formatRuleBlock(`[data-accent="${name}"]`, [
                     `--b-brand-h: ${spec.h};`,
                     `--b-brand-c: ${spec.c};`,
+                    "--b-neutral-h: 260;",
+                    "--b-neutral-c: 1;",
                     `--b-color-primary: ${primaryExpr};`,
                     `--b-color-on-primary: ${onPrimaryExpr};`,
                 ])

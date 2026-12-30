@@ -65,12 +65,19 @@
     }
 
     @media print {
-        :root {
+        :root,
+        [data-theme] {
             color-scheme: light;
             --b-bg-canvas: oklch(100% 0 0);
             --b-bg-surface: oklch(100% 0 0);
             --b-bg-elevated: oklch(100% 0 0);
+            --b-bg-sunken: oklch(97% 0 0);
+            --b-bg-muted: oklch(95% 0 0);
             --b-text-main: oklch(0% 0 0);
+            --b-text-muted: oklch(32% 0 0);
+            --b-border-subtle: oklch(80% 0 0);
+            --b-border-default: oklch(65% 0 0);
+            --b-border-strong: oklch(35% 0 0);
             --b-shadow-xs: none;
             --b-shadow-sm: none;
             --b-shadow: none;

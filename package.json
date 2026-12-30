@@ -35,8 +35,6 @@
         "./tokens.css": "./dist/tokens.css",
         "./base.css": "./dist/base.css",
         "./themes.css": "./dist/themes.css",
-        "./themes/accents.css": "./dist/themes/accents.css",
-        "./themes/radius.css": "./dist/themes/radius.css",
         "./themes/*.css": "./dist/themes/*.css",
         "./tokens.json": "./dist/tokens.json",
         "./vscode.css-custom-data.json": "./dist/vscode.css-custom-data.json",
@@ -45,9 +43,11 @@
     "scripts": {
         "build": "tsx scripts/build.ts",
         "typecheck": "tsc -p tsconfig.json --noEmit",
+        "lint": "biome lint src scripts tests",
         "format": "biome format --write src scripts tests biome.json package.json tsconfig.json",
         "format:check": "biome format src scripts tests biome.json package.json tsconfig.json",
         "test": "vitest run tests/",
+        "prepublishOnly": "pnpm build && pnpm typecheck && pnpm test",
         "changeset": "changeset"
     },
     "devDependencies": {
